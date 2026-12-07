@@ -93,7 +93,9 @@ function act(body, why, done) {
     const r = await api('/api/do', { ...body, code });
     S = r;
     if (r.error) return r.error;
-    render(); if (done) done(); return null;
+    render(); if (done) done();
+    if (body.action === 'unlock' || body.action === 'video_off') toast('Готово. Chrome перезапустится через пару секунд, вкладки откроются снова.');
+    return null;
   };
   if (why && S.keySet) codeModal(why, run);
   else run('').then(e => { if (e) toast(e); });
@@ -150,7 +152,7 @@ function home() {
     ${tile('ill_key.svg', '#EDE9FE', 'Ключ', S.keySet ? 'Настроен' : 'Не настроен', S.keySet ? 'var(--green)' : 'var(--red)', 'key')}
   </div>
   <div class="foot">Ужесточить можно всегда. Ослабить — только по коду из Google Authenticator владельца ключа.<br>
-  Защита надёжна, если эта учётная запись без прав администратора. Версия ${S.version} · обновляется сама.</div>`;
+  Защита надёжна, если эта учётная запись без прав администратора. Версия ${S.version} · обновляется сама. <a href="#" onclick="act({action:'update_now'});toast('Проверяю обновление. Если есть новая версия, «Фокус» перезапустится через минуту.');return false">Обновить сейчас</a></div>`;
 }
 function tile(img, bg, n, s, c, p) {
   return `<div class="tile" style="background:linear-gradient(${bg},#fff)" onclick="go('${p}')"><img src="${img}"><div class="n">${n}</div><div style="color:${c}">${s}</div></div>`;
