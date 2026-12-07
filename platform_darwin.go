@@ -301,3 +301,6 @@ func replaceSelf(bin []byte) error {
 	}
 	return os.Rename(tmp, exePath())
 }
+
+// restartChrome: на Mac правила Chrome подхватываются сами (hosts + управляемые настройки).
+func restartChrome() {}

@@ -92,6 +92,94 @@ func applyBlocks(a Active) {
 	if writeUTF16(p, sb.String()) == nil {
 		_ = run("reg", "import", p)
 	}
+	// Сообщить Windows и Chrome, что правила поменялись.
+	_, _, _ = procRefreshPolicyEx.Call(1, 1) // машина, RP_FORCE
+}
+
+var (
+	userenvDLL          = syscall.NewLazyDLL("userenv.dll")
+	procRefreshPolicyEx = userenvDLL.NewProc("RefreshPolicyEx")
+	procCreateEnvBlock  = userenvDLL.NewProc("CreateEnvironmentBlock")
+	procDestroyEnvBlock = userenvDLL.NewProc("DestroyEnvironmentBlock")
+	wtsapiDLL           = syscall.NewLazyDLL("wtsapi32.dll")
+	procWTSQueryToken   = wtsapiDLL.NewProc("WTSQueryUserToken")
+	kernelDLL           = syscall.NewLazyDLL("kernel32.dll")
+	procConsoleSession  = kernelDLL.NewProc("WTSGetActiveConsoleSessionId")
+	procQueryImageName  = kernelDLL.NewProc("QueryFullProcessImageNameW")
+)
+
+func imagePath(pid uint32) string {
+	h, err := syscall.OpenProcess(0x1000, false, pid) // PROCESS_QUERY_LIMITED_INFORMATION
+	if err != nil {
+		return ""
+	}
+	defer syscall.CloseHandle(h)
+	buf := make([]uint16, 1024)
+	n := uint32(len(buf))
+	r, _, _ := procQueryImageName.Call(uintptr(h), 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&n)))
+	if r == 0 {
+		return ""
+	}
+	return syscall.UTF16ToString(buf[:n])
+}
+
+// restartChrome закрывает Chrome и открывает его снова у того, кто сидит за компьютером,
+// с прежними вкладками. Так новые правила (блок или разблокировка) действуют сразу.
+func restartChrome() {
+	time.Sleep(2 * time.Second) // дать странице «Фокуса» показать ответ
+	path := ""
+	var pids []uint32
+	for _, p := range processes() {
+		if strings.EqualFold(p.name, "chrome.exe") {
+			pids = append(pids, p.pid)
+			if path == "" {
+				path = imagePath(p.pid)
+			}
+		}
+	}
+	if len(pids) == 0 {
+		return
+	}
+	for _, pid := range pids {
+		if h, err := syscall.OpenProcess(syscall.PROCESS_TERMINATE, false, pid); err == nil {
+			_ = syscall.TerminateProcess(h, 0)
+			_ = syscall.CloseHandle(h)
+		}
+	}
+	if path == "" {
+		return
+	}
+	time.Sleep(1500 * time.Millisecond)
+	launchAsUser(path, "--restore-last-session")
+}
+
+// launchAsUser запускает программу в сеансе пользователя (служба работает от имени системы).
+func launchAsUser(path, args string) {
+	sid, _, _ := procConsoleSession.Call()
+	if uint32(sid) == 0xFFFFFFFF {
+		return
+	}
+	var tok syscall.Token
+	if r, _, _ := procWTSQueryToken.Call(sid, uintptr(unsafe.Pointer(&tok))); r == 0 {
+		return
+	}
+	defer tok.Close()
+	var env *uint16
+	if r, _, _ := procCreateEnvBlock.Call(uintptr(unsafe.Pointer(&env)), uintptr(tok), 0); r != 0 {
+		defer procDestroyEnvBlock.Call(uintptr(unsafe.Pointer(env)))
+	}
+	cmdLine, err := syscall.UTF16PtrFromString(`"` + path + `" ` + args)
+	if err != nil {
+		return
+	}
+	desk, _ := syscall.UTF16PtrFromString(`winsta0\default`)
+	si := &syscall.StartupInfo{Desktop: desk}
+	si.Cb = uint32(unsafe.Sizeof(*si))
+	pi := &syscall.ProcessInformation{}
+	if syscall.CreateProcessAsUser(tok, nil, cmdLine, nil, nil, false, 0x400, env, nil, si, pi) == nil {
+		_ = syscall.CloseHandle(pi.Thread)
+		_ = syscall.CloseHandle(pi.Process)
+	}
 }
 
 type procEntry struct {

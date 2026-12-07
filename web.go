@@ -218,6 +218,8 @@ func doAction(q doReq) (errText string, uninstall bool) {
 		st.Unlock[q.Scope] = time.Now().Add(time.Duration(q.Minutes) * time.Minute).Unix()
 	case "lock":
 		delete(st.Unlock, q.Scope)
+	case "update_now":
+		go checkUpdate()
 	case "uninstall":
 		if !codeOK(q) {
 			return badCode, false

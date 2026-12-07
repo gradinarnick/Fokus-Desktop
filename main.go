@@ -54,6 +54,7 @@ func runService() {
 }
 
 var lastKey string
+var lastVideo, videoKnown bool
 
 // enforce применяет текущие блокировки. Пишет в систему только при изменениях.
 func enforce(force bool) {
@@ -65,5 +66,11 @@ func enforce(force bool) {
 		applyBlocks(a)
 		lastKey = key
 	}
+	// Блок видео включился или снялся: Chrome сам долго не перечитывает правила,
+	// поэтому перезапускаем его (вкладки восстановятся).
+	if videoKnown && a.Video != lastVideo {
+		go restartChrome()
+	}
+	lastVideo, videoKnown = a.Video, true
 	killApps(a.Apps)
 }

@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -30,8 +31,14 @@ func verNum(v string) int {
 	return n
 }
 
+var updMu sync.Mutex
+
 // checkUpdate: есть ли на GitHub версия новее — скачать и поставить.
 func checkUpdate() {
+	if !updMu.TryLock() {
+		return
+	}
+	defer updMu.Unlock()
 	client := &http.Client{Timeout: 2 * time.Minute}
 	req, _ := http.NewRequest("GET", releaseAPI, nil)
 	req.Header.Set("User-Agent", "fokus/"+version)
