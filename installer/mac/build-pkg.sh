@@ -8,10 +8,10 @@ APP="$W/root/Applications/Фокус.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$W/scripts"
 lipo -create dist/fokus-mac-arm64 dist/fokus-mac-amd64 -output "$APP/Contents/Resources/fokus"
 chmod 755 "$APP/Contents/Resources/fokus"
-cat > "$APP/Contents/MacOS/Fokus" <<'S'
-#!/bin/sh
-exec "$(dirname "$0")/../Resources/fokus" open
-S
+# Отдельное окно «Фокуса» (Swift + WebKit), без браузера.
+swiftc -O -target arm64-apple-macos11 installer/mac/FokusApp.swift -o "$W/Fokus-arm64"
+swiftc -O -target x86_64-apple-macos11 installer/mac/FokusApp.swift -o "$W/Fokus-x86"
+lipo -create "$W/Fokus-arm64" "$W/Fokus-x86" -output "$APP/Contents/MacOS/Fokus"
 chmod 755 "$APP/Contents/MacOS/Fokus"
 cat > "$APP/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
@@ -26,6 +26,9 @@ cat > "$APP/Contents/Info.plist" <<P
 <key>CFBundleShortVersionString</key><string>$V</string>
 <key>CFBundleVersion</key><string>$V</string>
 <key>LSMinimumSystemVersion</key><string>11.0</string>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 P
 IS="$W/icon.iconset"; mkdir -p "$IS"
@@ -41,7 +44,7 @@ cat > "$W/scripts/postinstall" <<'S'
 U=$(stat -f%Su /dev/console)
 if [ -n "$U" ] && [ "$U" != "root" ]; then
   for i in $(seq 1 30); do nc -z 127.0.0.1 47890 2>/dev/null && break; sleep 0.5; done
-  launchctl asuser "$(id -u "$U")" sudo -u "$U" open "http://127.0.0.1:47890/" || true
+  launchctl asuser "$(id -u "$U")" sudo -u "$U" open "/Applications/Фокус.app" || true
 fi
 exit 0
 S
