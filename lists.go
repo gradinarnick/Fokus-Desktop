@@ -20,12 +20,12 @@ var videoApps = func() []string {
 	}
 }()
 
-// Программы, закрытые ночью (соцсети, игры).
+// Программы, закрытые ночью (соцсети, игры). Telegram ночью открыт (просьба Коли).
 var nightApps = func() []string {
 	if runtime.GOOS == "windows" {
-		return []string{"Telegram.exe", "Discord.exe", "steam.exe", "EpicGamesLauncher.exe", "Battle.net.exe", "Instagram.exe", "TikTok.exe"}
+		return []string{"Discord.exe", "steam.exe", "EpicGamesLauncher.exe", "Battle.net.exe", "Instagram.exe", "TikTok.exe"}
 	}
-	return []string{"Telegram", "Discord", "Steam", "Steam Helper", "Battle.net"}
+	return []string{"Discord", "Steam", "Steam Helper", "Battle.net"}
 }()
 
 // Exe-файлы, которые Windows не даёт запустить (IFEO), пока действует блок видео: только браузеры.

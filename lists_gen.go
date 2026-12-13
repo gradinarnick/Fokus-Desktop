@@ -46,7 +46,7 @@ var dohDomains = []string{
 var nightDomains = []string{
 	"facebook.com", "fb.com", "vk.com", "vk.ru", "vk.me", "ok.ru",
 	"twitter.com", "x.com", "t.co", "reddit.com", "pinterest.com", "tumblr.com",
-	"threads.net", "web.telegram.org", "t.me", "dzen.ru", "linkedin.com", "ozon.ru",
+	"threads.net", "dzen.ru", "linkedin.com", "ozon.ru",
 	"ozon.com", "ozone.ru", "wildberries.ru", "wildberries.md", "wb.ru", "aliexpress.com",
 	"aliexpress.ru", "aliexpress.us", "temu.com", "shein.com", "amazon.com", "amazon.de",
 	"amazon.co.uk", "ebay.com", "avito.ru", "market.yandex.ru", "joom.com", "999.md",
