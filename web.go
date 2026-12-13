@@ -70,6 +70,9 @@ func stateView() map[string]any {
 		"activeVideo":  a.Video,
 		"activeNight":  a.Night,
 		"blockedSites": len(a.Sites),
+		"freeLeft":     freeLeft(st, now),
+		"freeTimes":    freeTimes,
+		"freeMinutes":  freeMinutes,
 	}
 	if pendingSecret != "" {
 		v["pendingKey"] = prettyKey(pendingSecret)
@@ -216,6 +219,20 @@ func doAction(q doReq) (errText string, uninstall bool) {
 			return badCode, false
 		}
 		st.Unlock[q.Scope] = time.Now().Add(time.Duration(q.Minutes) * time.Minute).Unix()
+	case "free":
+		now := time.Now()
+		if st.Unlock["video"] > now.Unix() {
+			return "Видео уже открыто", false
+		}
+		if freeLeft(st, now) == 0 {
+			return "На сегодня всё. Завтра снова", false
+		}
+		day := now.Format("2006-01-02")
+		if st.FreeDay != day {
+			st.FreeDay, st.FreeCount = day, 0
+		}
+		st.FreeCount++
+		st.Unlock["video"] = now.Add(freeMinutes * time.Minute).Unix()
 	case "lock":
 		delete(st.Unlock, q.Scope)
 	case "update_now":
