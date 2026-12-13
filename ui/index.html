@@ -130,6 +130,26 @@ function render() {
   if (page === 'rules') fillApps();
 }
 
+// YouTube без кода: 5 раз в день по 10 минут.
+function freeCard() {
+  const v = (S.unlocks || {}).video, open = v && v * 1000 > Date.now(), left = S.freeLeft;
+  const bg = open ? 'linear-gradient(135deg,#10B981,#0EA5E9)' : left ? 'linear-gradient(135deg,#FF0050,#FF7A00)' : 'linear-gradient(135deg,#94A3B8,#64748B)';
+  const dots = Array.from({ length: S.freeTimes }, (_, i) =>
+    `<span style="display:inline-block;width:26px;height:8px;border-radius:5px;margin-right:6px;background:${i < left ? '#fff' : 'rgba(255,255,255,.35)'}"></span>`).join('');
+  const sub = open ? `до ${clock(v)}, потом закроется сам`
+    : left ? `Осталось ${left} из ${S.freeTimes} сегодня · без кода` : `На сегодня всё. Завтра снова ${S.freeTimes} раз`;
+  return `<div style="margin-top:14px;padding:22px;border-radius:28px;color:#fff;background:${bg};box-shadow:0 10px 28px rgba(255,0,80,.25)">
+    <div style="display:flex;align-items:center;gap:16px">
+      <svg width="64" height="64" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="rgba(255,255,255,.2)"/>
+        <path d="M60,14 A46,46 0 1,1 14,60" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+        <path d="M50,40 L82,60 L50,80 Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg>
+      <div><div style="font-size:24px;font-weight:700">${open ? 'YouTube открыт' : 'YouTube ' + S.freeMinutes + ' минут'}</div>
+        <div style="opacity:.92;margin-top:4px">${sub}</div></div></div>
+    <div style="margin-top:14px">${dots}</div>
+    ${!open && left ? `<button onclick="act({action:'free'},null,()=>toast('YouTube открыт на ${S.freeMinutes} минут'))" style="margin-top:16px;width:100%;padding:16px;border:0;border-radius:22px;background:#fff;color:#FF0050;font-size:18px;font-weight:700;cursor:pointer">▶&nbsp; Смотреть ${S.freeMinutes} минут</button>` : ''}
+  </div>`;
+}
+
 function home() {
   const ok = S.keySet && S.video;
   const date = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -141,6 +161,7 @@ function home() {
   <div class="hero ${ok ? '' : 'warn'}"><div><div class="t">${ok ? 'Защита включена' : (S.keySet ? 'Видео не блокируется' : 'Настрой ключ')}</div>
     <div class="s">${ok ? parts.join(' · ') : (S.keySet ? 'Включи блок видео' : 'Первый шаг: ключ Google Authenticator для владельца ключа')}</div></div>
     <img src="${ok ? 'ill_shield.svg' : 'ill_setup.svg'}"></div>
+  ${S.video ? freeCard() : ''}
   ${S.keySet ? '' : `<div class="card"><div class="row"><div class="grow"><b>Ключ Google Authenticator</b><div class="sub">Делает владелец ключа. После этого ослабить защиту можно только его кодом.</div></div><button class="btn small" onclick="go('key')">Сделать</button></div></div>`}
   ${un.length ? `<div class="section">Сейчас открыто</div><div class="card">${un.map(([k, v]) => `<div class="row"><div class="grow"><b>${k === 'all' ? 'Всё' : 'Видео'}</b><div class="sub" style="color:var(--amber)">до ${clock(v)}</div></div><button class="btn soft small" onclick="act({action:'lock',scope:'${k}'})">Закрыть</button></div>`).join('')}</div>` : ''}
   <div class="section">Ограничения</div>
