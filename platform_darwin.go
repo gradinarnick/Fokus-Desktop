@@ -275,7 +275,15 @@ func removeVideoBlock() {
 }
 
 // openUI открывает окно «Фокуса».
-func openUI() { _ = exec.Command("open", uiURL).Run() }
+// openUI открывает окно «Фокуса» (отдельное приложение), а если его нет — страницу в браузере.
+func openUI() {
+	if _, err := os.Stat("/Applications/Фокус.app/Contents/MacOS/Fokus"); err == nil {
+		if exec.Command("open", "/Applications/Фокус.app").Run() == nil {
+			return
+		}
+	}
+	_ = exec.Command("open", uiURL).Run()
+}
 
 func uninstallAll() {
 	applyBlocks(Active{})
