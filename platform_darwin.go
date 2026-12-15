@@ -100,6 +100,7 @@ func applyBlocks(a Active) {
 	sb.WriteString("<key>DeveloperToolsAvailability</key><integer>2</integer>\n")
 	sb.WriteString("<key>BrowserGuestModeEnabled</key><false/>\n")
 	sb.WriteString("<key>BrowserAddPersonEnabled</key><false/>\n")
+	sb.WriteString("<key>RestoreOnStartup</key><integer>1</integer>\n")
 	if a.Video {
 		sb.WriteString("<key>DnsOverHttpsMode</key><string>off</string>\n")
 		sb.WriteString("<key>ProxyMode</key><string>direct</string>\n")
@@ -310,5 +311,44 @@ func replaceSelf(bin []byte) error {
 	return os.Rename(tmp, exePath())
 }
 
-// restartChrome: на Mac правила Chrome подхватываются сами (hosts + управляемые настройки).
-func restartChrome() {}
+// restartChrome закрывает и снова открывает Chrome, когда блок видео включился или снялся.
+// Иначе открытая вкладка YouTube продолжает играть: Chrome держит старое соединение
+// и не перечитывает правила. Вкладки восстанавливаются (политика RestoreOnStartup).
+func restartChrome() {
+	const chromeBin = "Google Chrome.app/Contents/MacOS/Google Chrome"
+	running := func() []int {
+		var pids []int
+		for _, p := range processes() {
+			if strings.HasSuffix(p.path, chromeBin) {
+				pids = append(pids, p.pid)
+			}
+		}
+		return pids
+	}
+	if len(running()) == 0 {
+		return
+	}
+	out, err := exec.Command("stat", "-f", "%Su", "/dev/console").Output()
+	user := strings.TrimSpace(string(out))
+	if err != nil || user == "" || user == "root" {
+		return
+	}
+	idOut, err := exec.Command("id", "-u", user).Output()
+	if err != nil {
+		return
+	}
+	uid := strings.TrimSpace(string(idOut))
+	asUser := func(args ...string) error {
+		a := append([]string{"asuser", uid, "sudo", "-u", user}, args...)
+		return exec.Command("launchctl", a...).Run()
+	}
+	_ = asUser("osascript", "-e", `tell application "Google Chrome" to quit`)
+	for i := 0; i < 20 && len(running()) > 0; i++ {
+		time.Sleep(500 * time.Millisecond)
+	}
+	for _, pid := range running() {
+		_ = syscall.Kill(pid, syscall.SIGTERM)
+	}
+	time.Sleep(1500 * time.Millisecond)
+	_ = asUser("open", "-a", "Google Chrome")
+}
