@@ -69,6 +69,7 @@ func stateView() map[string]any {
 		"unlocks":      unl,
 		"activeVideo":  a.Video,
 		"activeNight":  a.Night,
+		"nightNow":     st.Night && inRange(now, st.NightStart, st.NightEnd),
 		"blockedSites": len(a.Sites),
 		"freeLeft":     freeLeft(st, now),
 		"freeTimes":    freeTimes,
@@ -233,6 +234,12 @@ func doAction(q doReq) (errText string, uninstall bool) {
 		}
 		st.FreeCount++
 		st.Unlock["video"] = now.Add(freeMinutes * time.Minute).Unix()
+	case "night_break":
+		now := time.Now()
+		if !(st.Night && inRange(now, st.NightStart, st.NightEnd)) {
+			return "Сейчас не ночь", false
+		}
+		st.Unlock["night"] = now.Add(nightBreakMinutes * time.Minute).Unix()
 	case "lock":
 		delete(st.Unlock, q.Scope)
 	case "update_now":

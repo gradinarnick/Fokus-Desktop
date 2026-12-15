@@ -27,10 +27,13 @@ type State struct {
 	NightStart int              `json:"nightStart"`
 	NightEnd   int              `json:"nightEnd"`
 	Rules      []Rule           `json:"rules"`
-	Unlock     map[string]int64 `json:"unlock"`    // "all" | "video" -> до какого времени (unix)
+	Unlock     map[string]int64 `json:"unlock"`    // "all" | "video" | "night" -> до какого времени (unix)
 	FreeDay    string           `json:"freeDay"`   // день (ГГГГ-ММ-ДД), когда открывали видео без кода
 	FreeCount  int              `json:"freeCount"` // сколько раз в этот день
 }
+
+// Ночью без кода можно открыть всё (кроме видео) на nightBreakMinutes минут: срочно ответить.
+const nightBreakMinutes = 2
 
 // Видео без кода: freeTimes раз в день по freeMinutes минут.
 const freeTimes, freeMinutes = 5, 10
@@ -106,7 +109,7 @@ func computeActive(s *State, now time.Time) Active {
 		return a
 	}
 	a.Video = s.VideoBlock && !unlocked(s, "video")
-	a.Night = s.Night && inRange(now, s.NightStart, s.NightEnd)
+	a.Night = s.Night && inRange(now, s.NightStart, s.NightEnd) && !unlocked(s, "night")
 	seen := map[string]bool{}
 	add := func(d string) {
 		if !seen[d] {
