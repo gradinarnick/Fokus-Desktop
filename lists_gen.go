@@ -38,7 +38,7 @@ var videoPaths = []string{
 var dohDomains = []string{
 	"dns.google", "dns.google.com", "cloudflare-dns.com", "mozilla.cloudflare-dns.com", "chrome.cloudflare-dns.com", "one.one.one.one",
 	"1dot1dot1dot1.cloudflare-dns.com", "dns.quad9.net", "dns9.quad9.net", "dns11.quad9.net", "doh.opendns.com", "dns.adguard.com",
-	"dns.adguard-dns.com", "unfiltered.adguard-dns.com", "dns.nextdns.io", "doh.cleanbrowsing.org", "dns.yandex.net", "common.dot.dns.yandex.net",
+	"dns.adguard-dns.com", "unfiltered.adguard-dns.com", "doh.cleanbrowsing.org", "dns.yandex.net", "common.dot.dns.yandex.net",
 	"safe.dot.dns.yandex.net", "doh.dns.sb", "dns.controld.com", "freedns.controld.com", "doh.mullvad.net", "dns.mullvad.net",
 	"doh.libredns.gr", "dns.alidns.com", "doh.pub", "dns.twnic.tw", "dns0.eu", "doh.xfinity.com",
 }

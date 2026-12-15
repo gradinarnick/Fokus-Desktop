@@ -2,6 +2,10 @@ package main
 
 import "runtime"
 
+// Пока закрыто видео, Chrome ищет адреса только через фильтр NextDNS «Фокус»:
+// он закрывает любые сайты с видео и пиратские кинотеатры целыми категориями.
+var nextDNSTemplate = "https://dns.nextdns.io/b7f741/" + map[string]string{"windows": "Windows", "darwin": "Mac"}[runtime.GOOS]
+
 // Программы, которые закрываются при блоке видео: другие браузеры и видеоплееры.
 var videoApps = func() []string {
 	if runtime.GOOS == "windows" {

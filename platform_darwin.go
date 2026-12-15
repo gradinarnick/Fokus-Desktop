@@ -102,7 +102,8 @@ func applyBlocks(a Active) {
 	sb.WriteString("<key>BrowserAddPersonEnabled</key><false/>\n")
 	sb.WriteString("<key>RestoreOnStartup</key><integer>1</integer>\n")
 	if a.Video {
-		sb.WriteString("<key>DnsOverHttpsMode</key><string>off</string>\n")
+		sb.WriteString("<key>DnsOverHttpsMode</key><string>secure</string>\n")
+		sb.WriteString("<key>DnsOverHttpsTemplates</key><string>" + nextDNSTemplate + "</string>\n")
 		sb.WriteString("<key>ProxyMode</key><string>direct</string>\n")
 	}
 	sb.WriteString("</dict>\n</plist>\n")

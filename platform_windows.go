@@ -64,9 +64,9 @@ func applyBlocks(a Active) {
 		}
 	}
 	if a.Video {
-		sb.WriteString(`"DnsOverHttpsMode"="off"` + nl + `"ProxyMode"="direct"` + nl)
+		sb.WriteString(`"DnsOverHttpsMode"="secure"` + nl + `"DnsOverHttpsTemplates"="` + nextDNSTemplate + `"` + nl + `"ProxyMode"="direct"` + nl)
 	} else {
-		sb.WriteString(`"DnsOverHttpsMode"=-` + nl + `"ProxyMode"=-` + nl)
+		sb.WriteString(`"DnsOverHttpsMode"=-` + nl + `"DnsOverHttpsTemplates"=-` + nl + `"ProxyMode"=-` + nl)
 	}
 	sb.WriteString(nl)
 	list := append(append([]string{}, a.Sites...), a.Paths...)
