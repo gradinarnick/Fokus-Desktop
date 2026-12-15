@@ -150,6 +150,19 @@ function freeCard() {
   </div>`;
 }
 
+// Ночью без кода: всё открыто на 2 минуты, потом ночь включается сама.
+function nightCard() {
+  const v = (S.unlocks || {}).night, open = v && v * 1000 > Date.now();
+  const bg = open ? 'linear-gradient(135deg,#22C55E,#06B6D4)' : 'linear-gradient(135deg,#1E3A8A,#7C3AED)';
+  return `<div style="margin-top:14px;padding:20px 22px;border-radius:28px;color:#fff;background:${bg};box-shadow:0 10px 28px rgba(124,58,237,.25);display:flex;align-items:center;gap:16px">
+    <div style="font-size:40px">🌙</div>
+    <div style="flex:1"><div style="font-size:21px;font-weight:700">${open ? 'Всё открыто' : 'Открыть всё на 2 минуты'}</div>
+      <div style="opacity:.92;margin-top:4px">${open ? 'до ' + clock(v) + ', потом снова ночь' : 'Срочно ответить. Без кода, потом снова ночь'}</div></div>
+    ${open ? '' : `<button onclick="act({action:'night_break'},null,()=>toast('Всё открыто на 2 минуты'))" style="padding:14px 20px;border:0;border-radius:20px;background:#fff;color:#7C3AED;font-size:17px;font-weight:700;cursor:pointer">Открыть</button>`}
+  </div>`;
+}
+function unName(k) { return k === 'all' ? 'Всё' : k === 'night' ? 'Ночной режим выключен' : 'Видео'; }
+
 function home() {
   const ok = S.keySet && S.video;
   const date = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -161,9 +174,10 @@ function home() {
   <div class="hero ${ok ? '' : 'warn'}"><div><div class="t">${ok ? 'Защита включена' : (S.keySet ? 'Видео не блокируется' : 'Настрой ключ')}</div>
     <div class="s">${ok ? parts.join(' · ') : (S.keySet ? 'Включи блок видео' : 'Первый шаг: ключ Google Authenticator для владельца ключа')}</div></div>
     <img src="${ok ? 'ill_shield.svg' : 'ill_setup.svg'}"></div>
+  ${S.nightNow ? nightCard() : ''}
   ${S.video ? freeCard() : ''}
   ${S.keySet ? '' : `<div class="card"><div class="row"><div class="grow"><b>Ключ Google Authenticator</b><div class="sub">Делает владелец ключа. После этого ослабить защиту можно только его кодом.</div></div><button class="btn small" onclick="go('key')">Сделать</button></div></div>`}
-  ${un.length ? `<div class="section">Сейчас открыто</div><div class="card">${un.map(([k, v]) => `<div class="row"><div class="grow"><b>${k === 'all' ? 'Всё' : 'Видео'}</b><div class="sub" style="color:var(--amber)">до ${clock(v)}</div></div><button class="btn soft small" onclick="act({action:'lock',scope:'${k}'})">Закрыть</button></div>`).join('')}</div>` : ''}
+  ${un.length ? `<div class="section">Сейчас открыто</div><div class="card">${un.map(([k, v]) => `<div class="row"><div class="grow"><b>${unName(k)}</b><div class="sub" style="color:var(--amber)">до ${clock(v)}</div></div><button class="btn soft small" onclick="act({action:'lock',scope:'${k}'})">Закрыть</button></div>`).join('')}</div>` : ''}
   <div class="section">Ограничения</div>
   <div class="grid">
     ${tile('ill_video_off.svg', '#FFE4E6', 'Видео', S.activeVideo ? 'Заблокировано' : (S.video ? 'Открыто временно' : 'Выключено'), S.activeVideo ? 'var(--red)' : 'var(--amber)', 'video')}
@@ -237,7 +251,7 @@ function access() {
   const un = Object.entries(S.unlocks || {});
   const mins = [[15, '15 мин'], [30, '30 мин'], [60, '1 час'], [120, '2 часа']];
   return bar('Временный доступ') + big('ill_unlock.svg', '#E0F2FE', 'Открыть на время', 'Код владельца ключа открывает доступ на выбранное время. Потом всё закроется само.') +
-  (un.length ? `<div class="card">${un.map(([k, v]) => `<div class="row"><div class="grow"><b>${k === 'all' ? 'Всё' : 'Видео'}</b><div class="sub">до ${clock(v)}</div></div><button class="btn soft small" onclick="act({action:'lock',scope:'${k}'})">Закрыть</button></div>`).join('')}</div>` : '') +
+  (un.length ? `<div class="card">${un.map(([k, v]) => `<div class="row"><div class="grow"><b>${unName(k)}</b><div class="sub">до ${clock(v)}</div></div><button class="btn soft small" onclick="act({action:'lock',scope:'${k}'})">Закрыть</button></div>`).join('')}</div>` : '') +
   `<div class="section">Что открыть</div><div class="card"><div class="choices">
     <div class="choice ${unlockScope === 'video' ? 'sel' : ''}" onclick="unlockScope='video';render()">Только видео</div>
     <div class="choice ${unlockScope === 'all' ? 'sel' : ''}" onclick="unlockScope='all';render()">Всё</div></div></div>
