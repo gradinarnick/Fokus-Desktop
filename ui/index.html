@@ -151,6 +151,22 @@ function freeCard() {
   </div>`;
 }
 
+// ВКонтакте без видео: 5/10/15/20 минут без кода, потом закроется сам.
+function vkCard() {
+  const v = (S.unlocks || {}).vk, open = v && v * 1000 > Date.now();
+  const bg = open ? 'linear-gradient(135deg,#22C55E,#06B6D4)' : 'linear-gradient(135deg,#0077FF,#2B5BD7)';
+  const chip = (m) => `<button onclick="act({action:'vk',minutes:${m}},null,()=>toast('ВКонтакте открыт на ${m} минут'))" style="flex:1;padding:12px 0;border:0;border-radius:16px;background:#fff;color:#0077FF;font-size:16px;font-weight:700;cursor:pointer">${m} мин</button>`;
+  return `<div style="margin-top:14px;padding:20px 22px;border-radius:28px;color:#fff;background:${bg};box-shadow:0 10px 28px rgba(0,119,255,.25)">
+    <div style="display:flex;align-items:center;gap:16px">
+      <div style="font-size:40px">💬</div>
+      <div style="flex:1"><div style="font-size:21px;font-weight:700">${open ? 'ВКонтакте открыт' : 'ВКонтакте'}</div>
+        <div style="opacity:.92;margin-top:4px">${open ? 'до ' + clock(v) + ', потом закроется сам. Видео закрыто' : 'Сообщения и сервисы без кода. Видео остаётся закрытым'}</div></div>
+      ${open ? `<button onclick="act({action:'lock',scope:'vk'},null,()=>toast('ВКонтакте снова закрыт'))" style="padding:14px 20px;border:0;border-radius:20px;background:#fff;color:#059669;font-size:17px;font-weight:700;cursor:pointer">Закрыть</button>` : ''}
+    </div>
+    ${open ? '' : `<div style="display:flex;gap:8px;margin-top:14px">${(S.vkMinutes || [5, 10, 15, 20]).map(chip).join('')}</div>`}
+  </div>`;
+}
+
 // Ночью без кода: всё открыто на 2 минуты, потом ночь включается сама.
 function nightCard() {
   const v = (S.unlocks || {}).night, open = v && v * 1000 > Date.now();
@@ -177,6 +193,7 @@ function home() {
     <img src="${ok ? 'ill_shield.svg' : 'ill_setup.svg'}"></div>
   ${S.nightNow ? nightCard() : ''}
   ${S.video ? freeCard() : ''}
+  ${vkCard()}
   ${S.keySet ? '' : `<div class="card"><div class="row"><div class="grow"><b>Ключ Google Authenticator</b><div class="sub">Делает владелец ключа. После этого ослабить защиту можно только его кодом.</div></div><button class="btn small" onclick="go('key')">Сделать</button></div></div>`}
   ${un.length ? `<div class="section">Сейчас открыто</div><div class="card">${un.map(([k, v]) => `<div class="row"><div class="grow"><b>${unName(k)}</b><div class="sub" style="color:var(--amber)">до ${clock(v)}</div></div><button class="btn soft small" onclick="act({action:'lock',scope:'${k}'})">Закрыть</button></div>`).join('')}</div>` : ''}
   <div class="section">Ограничения</div>
@@ -186,6 +203,12 @@ function home() {
     ${tile('ill_apps.svg', '#DCFCE7', 'Правила', S.rules.length ? 'Правил: ' + S.rules.length : 'Нет правил', 'var(--green)', 'rules')}
     ${tile('ill_unlock.svg', '#E0F2FE', 'Доступ', un.length ? 'Открыто' : 'По коду', '#0369A1', 'access')}
     ${tile('ill_key.svg', '#EDE9FE', 'Ключ', S.keySet ? 'Настроен' : 'Не настроен', S.keySet ? 'var(--green)' : 'var(--red)', 'key')}
+  </div>
+  <div class="card" style="margin-top:14px;display:flex;align-items:center;gap:14px;padding:16px 18px">
+    <div style="font-size:30px">🔄</div>
+    <div style="flex:1"><div style="font-weight:700;font-size:17px">Версия ${S.version}</div>
+      <div style="color:var(--muted);font-size:14px;margin-top:2px">Обновляется сама каждые 3 часа</div></div>
+    <button onclick="act({action:'update_now'});toast('Проверяю обновление. Если есть новая версия, «Фокус» перезапустится через минуту.')" style="padding:12px 20px;border:0;border-radius:16px;background:linear-gradient(135deg,#6366F1,#3B82F6);color:#fff;font-size:16px;font-weight:700;cursor:pointer">Обновить</button>
   </div>
   <div class="foot">Ужесточить можно всегда. Ослабить — только по коду из Google Authenticator владельца ключа.<br>
   Защита надёжна, если эта учётная запись без прав администратора. Версия ${S.version} · обновляется сама. <a href="#" onclick="act({action:'update_now'});toast('Проверяю обновление. Если есть новая версия, «Фокус» перезапустится через минуту.');return false">Обновить сейчас</a></div>`;
