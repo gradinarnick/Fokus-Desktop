@@ -65,6 +65,8 @@ func loadState() {
 	if s.Unlock == nil {
 		s.Unlock = map[string]int64{}
 	}
+	// Блок видео нельзя выключить насовсем: только открыть на время, потом он закроется сам.
+	s.VideoBlock = true
 	st = s
 }
 

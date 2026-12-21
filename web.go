@@ -162,10 +162,15 @@ func doAction(q doReq) (errText string, uninstall bool) {
 	case "video_on":
 		st.VideoBlock = true
 	case "video_off":
+		// Насовсем не выключается: код открывает видео на время, потом блок вернётся сам.
 		if !codeOK(q) {
 			return badCode, false
 		}
-		st.VideoBlock = false
+		m := q.Minutes
+		if m < 5 || m > 240 {
+			m = 30
+		}
+		st.Unlock["video"] = time.Now().Add(time.Duration(m) * time.Minute).Unix()
 	case "night_on":
 		st.Night = true
 	case "night_off":
