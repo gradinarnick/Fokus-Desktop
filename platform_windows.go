@@ -5,6 +5,7 @@ package main
 import (
 	"encoding/binary"
 	"fmt"
+	"github.com/jchv/go-webview2"
 	"net"
 	"os"
 	"os/exec"
@@ -64,7 +65,7 @@ func applyBlocks(a Active) {
 		}
 	}
 	if a.Video {
-		sb.WriteString(`"DnsOverHttpsMode"="secure"` + nl + `"DnsOverHttpsTemplates"="` + nextDNSTemplate + `"` + nl + `"ProxyMode"="direct"` + nl)
+		sb.WriteString(`"DnsOverHttpsMode"="secure"` + nl + `"DnsOverHttpsTemplates"="` + dohTemplate(a) + `"` + nl + `"ProxyMode"="direct"` + nl)
 	} else {
 		sb.WriteString(`"DnsOverHttpsMode"=-` + nl + `"DnsOverHttpsTemplates"=-` + nl + `"ProxyMode"=-` + nl)
 	}
@@ -355,12 +356,39 @@ func removeVideoBlock() {
 	_ = os.Remove(`C:\Users\Public\Desktop\Разблокировать видео.lnk`)
 }
 
+// showWindow показывает «Фокус» в собственном окне (WebView2, встроен в Windows 10/11),
+// без Chrome. false — если WebView2 нет, тогда откроется браузер.
+func showWindow(url string) bool {
+	data := filepath.Join(os.Getenv("LOCALAPPDATA"), "Fokus", "window")
+	_ = os.MkdirAll(data, 0o755)
+	w := webview2.NewWithOptions(webview2.WebViewOptions{
+		DataPath:  data,
+		AutoFocus: true,
+		WindowOptions: webview2.WindowOptions{
+			Title:  "Фокус",
+			Width:  1000,
+			Height: 820,
+			IconId: 1,
+			Center: true,
+		},
+	})
+	if w == nil {
+		return false
+	}
+	defer w.Destroy()
+	w.Navigate(url)
+	w.Run()
+	return true
+}
+
 // openUI открывает окно «Фокуса» (ярлыки в «Пуске» и на рабочем столе).
 func openUI() {
 	for i := 0; i < 20; i++ {
 		if c, err := net.Dial("tcp", listenAddr); err == nil {
 			c.Close()
-			_ = run("rundll32", "url.dll,FileProtocolHandler", uiURL)
+			if !showWindow(uiURL) {
+				_ = run("rundll32", "url.dll,FileProtocolHandler", uiURL)
+			}
 			return
 		}
 		time.Sleep(500 * time.Millisecond)

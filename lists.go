@@ -4,7 +4,27 @@ import "runtime"
 
 // Пока закрыто видео, Chrome ищет адреса только через фильтр NextDNS «Фокус»:
 // он закрывает любые сайты с видео и пиратские кинотеатры целыми категориями.
-var nextDNSTemplate = "https://dns.nextdns.io/b7f741/" + map[string]string{"windows": "Windows", "darwin": "Mac"}[runtime.GOOS]
+const nextDNSProfile = "b7f741"
+
+// На время кнопки «ВКонтакте» — копия фильтра, где ВК открыт (сообщения, музыка, сервисы),
+// а видео ВК закрыто: его серверы в чёрном списке, адреса vk.com/video — в правилах Chrome.
+const nextDNSVKProfile = "bf3af6"
+
+var dnsDevice = map[string]string{"windows": "Windows", "darwin": "Mac"}[runtime.GOOS]
+
+func dohTemplate(a Active) string {
+	id := nextDNSProfile
+	if a.VK {
+		id = nextDNSVKProfile
+	}
+	return "https://dns.nextdns.io/" + id + "/" + dnsDevice
+}
+
+// Домены ВК, которые открываются кнопкой «ВКонтакте» (ночью тоже).
+var vkDomains = map[string]bool{"vk.com": true, "vk.ru": true, "vk.me": true, "m.vk.com": true}
+
+// Минуты для кнопки «ВКонтакте».
+var vkMinutes = []int{5, 10, 15, 20}
 
 // Программы, которые закрываются при блоке видео: другие браузеры и видеоплееры.
 var videoApps = func() []string {

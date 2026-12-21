@@ -100,6 +100,7 @@ func inRange(t time.Time, from, to int) bool {
 type Active struct {
 	Video bool
 	Night bool
+	VK    bool     // ВКонтакте открыт кнопкой (без видео)
 	Sites []string // домены, закрытые полностью
 	Paths []string // адреса с путём (только Chrome)
 	Apps  []string // программы, которые закрываются
@@ -112,6 +113,7 @@ func computeActive(s *State, now time.Time) Active {
 	}
 	a.Video = s.VideoBlock && !unlocked(s, "video")
 	a.Night = s.Night && inRange(now, s.NightStart, s.NightEnd) && !unlocked(s, "night")
+	a.VK = unlocked(s, "vk")
 	seen := map[string]bool{}
 	add := func(d string) {
 		if !seen[d] {
@@ -131,6 +133,9 @@ func computeActive(s *State, now time.Time) Active {
 	}
 	if a.Night {
 		for _, d := range nightDomains {
+			if a.VK && vkDomains[d] {
+				continue
+			}
 			add(d)
 		}
 		a.Apps = append(a.Apps, nightApps...)
