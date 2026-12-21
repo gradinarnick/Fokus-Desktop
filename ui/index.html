@@ -197,8 +197,8 @@ function tile(img, bg, n, s, c, p) {
 function video() {
   return bar('Видео') + big('ill_video_off.svg', '#FFE4E6', S.activeVideo ? 'Видео заблокировано' : 'Видео не блокируется',
     'YouTube, VK Видео, Rutube, Яндекс.Видео, TikTok, Twitch, Netflix, Кинопоиск и другие — во всех браузерах.') +
-  `<div class="card">${toggle('Блокировать всё видео', 'Включить — сразу. Выключить — по коду.', S.video,
-    S.video ? "act({action:'video_off'},'Выключить блок видео.')" : "act({action:'video_on'})")}</div>
+  `<div class="card">${toggle('Блокировать всё видео', 'Выключить можно только на время по коду, потом включится само.', S.activeVideo,
+    S.activeVideo ? "unlockScope='video';go('access')" : "act({action:'lock',scope:'video'},null,()=>toast('Видео снова закрыто'))")}</div>
   <div class="section">Что закрыто</div><div class="card"><ul class="list">
     <li>Видеосайты в Chrome${isWin() ? '' : ' и во всех программах'}</li>
     <li>Другие браузеры (${isWin() ? 'Edge, Firefox, Opera, Яндекс…' : 'Safari, Firefox, Opera, Яндекс…'}) — не запускаются, разрешён только Chrome</li>
