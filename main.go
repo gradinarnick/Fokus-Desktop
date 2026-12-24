@@ -30,6 +30,8 @@ func main() {
 		install()
 	case "open", "uninstall":
 		openUI()
+	case "gray":
+		runGrayAgent() // помощник в сеансе пользователя: держит экран чёрно-белым
 	case "version":
 		fmt.Println(version)
 	default:
@@ -73,4 +75,5 @@ func enforce(force bool) {
 	}
 	lastVideo, lastVK, videoKnown = a.Video, a.VK, true
 	killApps(a.Apps)
+	setGray(a.Gray)
 }

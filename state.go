@@ -30,6 +30,8 @@ type State struct {
 	Unlock     map[string]int64 `json:"unlock"`    // "all" | "video" | "night" -> до какого времени (unix)
 	FreeDay    string           `json:"freeDay"`   // день (ГГГГ-ММ-ДД), когда открывали видео без кода
 	FreeCount  int              `json:"freeCount"` // сколько раз в этот день
+	TgBlock    bool             `json:"tgBlock"`   // Telegram закрыт, открывается кнопками 2/5/10/15 мин (как на Android)
+	Gray       bool             `json:"gray"`      // чёрно-белый экран, цвет — кнопками 2…20 мин (как на Android)
 }
 
 // Ночью без кода можно открыть всё (кроме видео) на nightBreakMinutes минут: срочно ответить.
@@ -101,6 +103,8 @@ type Active struct {
 	Video bool
 	Night bool
 	VK    bool     // ВКонтакте открыт кнопкой (без видео)
+	Tg    bool     // Telegram закрыт
+	Gray  bool     // экран чёрно-белый
 	Sites []string // домены, закрытые полностью
 	Paths []string // адреса с путём (только Chrome)
 	Apps  []string // программы, которые закрываются
@@ -114,6 +118,8 @@ func computeActive(s *State, now time.Time) Active {
 	a.Video = s.VideoBlock && !unlocked(s, "video")
 	a.Night = s.Night && inRange(now, s.NightStart, s.NightEnd) && !unlocked(s, "night")
 	a.VK = unlocked(s, "vk")
+	a.Tg = s.TgBlock && !unlocked(s, "tg")
+	a.Gray = s.Gray && !unlocked(s, "gray")
 	seen := map[string]bool{}
 	add := func(d string) {
 		if !seen[d] {
@@ -140,7 +146,16 @@ func computeActive(s *State, now time.Time) Active {
 		}
 		a.Apps = append(a.Apps, nightApps...)
 	}
+	if a.Tg {
+		for _, d := range tgDomains {
+			add(d)
+		}
+		a.Apps = append(a.Apps, tgApps...)
+	}
 	for _, r := range s.Rules {
+		if unlocked(s, "rule:"+r.Target) {
+			continue // это правило открыто по коду на время
+		}
 		on := r.Mode == "always" || (r.Mode == "night" && a.Night) || (r.Mode == "sched" && inRange(now, r.From, r.To))
 		if !on {
 			continue

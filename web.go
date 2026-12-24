@@ -23,6 +23,7 @@ func serveUI(ln net.Listener) {
 	mux.HandleFunc("/api/state", apiState)
 	mux.HandleFunc("/api/do", apiDo)
 	mux.HandleFunc("/api/apps", apiApps)
+	mux.HandleFunc("/api/gray", apiGray)
 	srv := &http.Server{Handler: guard(mux), ReadTimeout: 20 * time.Second}
 	_ = srv.Serve(ln)
 }
@@ -75,6 +76,12 @@ func stateView() map[string]any {
 		"freeLeft":     freeLeft(st, now),
 		"freeTimes":    freeTimes,
 		"freeMinutes":  freeMinutes,
+		"tgBlock":      st.TgBlock,
+		"gray":         st.Gray,
+		"activeTg":     a.Tg,
+		"activeGray":   a.Gray,
+		"tgMinutes":    tgMinutes,
+		"grayMinutes":  grayMinutes,
 	}
 	if pendingSecret != "" {
 		v["pendingKey"] = prettyKey(pendingSecret)
@@ -87,6 +94,18 @@ func apiState(w http.ResponseWriter, r *http.Request) {
 	stMu.Lock()
 	defer stMu.Unlock()
 	writeJSON(w, stateView())
+}
+
+// apiGray — для помощника чёрно-белого экрана: "1" — держать экран серым, "0" — вернуть цвет.
+func apiGray(w http.ResponseWriter, r *http.Request) {
+	stMu.Lock()
+	on := computeActive(st, time.Now()).Gray
+	stMu.Unlock()
+	if on {
+		_, _ = w.Write([]byte("1"))
+	} else {
+		_, _ = w.Write([]byte("0"))
+	}
 }
 
 func apiApps(w http.ResponseWriter, r *http.Request) {
@@ -216,7 +235,15 @@ func doAction(q doReq) (errText string, uninstall bool) {
 		}
 		st.Rules = append(st.Rules[:q.Index], st.Rules[q.Index+1:]...)
 	case "unlock":
-		if q.Scope != "all" && q.Scope != "video" {
+		okScope := q.Scope == "all" || q.Scope == "video"
+		if strings.HasPrefix(q.Scope, "rule:") {
+			for _, r := range st.Rules {
+				if "rule:"+r.Target == q.Scope {
+					okScope = true
+				}
+			}
+		}
+		if !okScope {
 			return "Неверный выбор", false
 		}
 		if q.Minutes < 5 || q.Minutes > 240 {
@@ -260,6 +287,32 @@ func doAction(q doReq) (errText string, uninstall bool) {
 		st.Unlock["night"] = now.Add(nightBreakMinutes * time.Minute).Unix()
 	case "lock":
 		delete(st.Unlock, q.Scope)
+	// Telegram: закрыть — сразу, снять насовсем — по коду, открыть на 2/5/10/15 минут — без кода.
+	case "tg_on":
+		st.TgBlock = true
+	case "tg_off":
+		if !codeOK(q) {
+			return badCode, false
+		}
+		st.TgBlock = false
+	case "tg_open":
+		if !inList(tgMinutes, q.Minutes) {
+			return "Неверное время", false
+		}
+		st.Unlock["tg"] = time.Now().Add(time.Duration(q.Minutes) * time.Minute).Unix()
+	// Чёрно-белый экран: включить — сразу, выключить насовсем — по коду, цвет на 2…20 минут — без кода.
+	case "gray_on":
+		st.Gray = true
+	case "gray_off":
+		if !codeOK(q) {
+			return badCode, false
+		}
+		st.Gray = false
+	case "gray_open":
+		if !inList(grayMinutes, q.Minutes) {
+			return "Неверное время", false
+		}
+		st.Unlock["gray"] = time.Now().Add(time.Duration(q.Minutes) * time.Minute).Unix()
 	case "update_now":
 		go checkUpdate()
 	case "uninstall":
@@ -271,4 +324,13 @@ func doAction(q doReq) (errText string, uninstall bool) {
 		return "Неизвестное действие", false
 	}
 	return "", false
+}
+
+func inList(list []int, v int) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
 }

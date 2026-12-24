@@ -57,3 +57,16 @@ var ifeoBrowsers = []string{
 	"msedge.exe", "firefox.exe", "browser.exe", "opera.exe", "opera_gx.exe", "brave.exe", "vivaldi.exe",
 	"iexplore.exe", "waterfox.exe", "librewolf.exe", "chromium.exe", "yandex.exe",
 }
+
+// Telegram (если включено «Telegram закрыт»): сайты и программа. Открывается без кода на tgMinutes минут.
+var tgDomains = []string{"telegram.org", "web.telegram.org", "t.me", "telegram.me", "telegra.ph"}
+var tgApps = func() []string {
+	if runtime.GOOS == "windows" {
+		return []string{"Telegram.exe", "AyuGram.exe", "Kotatogram.exe", "64Gram.exe", "Unigram.exe"}
+	}
+	return []string{"Telegram", "Telegram Desktop", "Telegram Lite", "Unigram"}
+}()
+var tgMinutes = []int{2, 5, 10, 15}
+
+// Цвет на время, пока включён чёрно-белый экран.
+var grayMinutes = []int{2, 5, 10, 15, 20}
