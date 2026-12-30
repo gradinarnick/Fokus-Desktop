@@ -24,6 +24,8 @@ func serveUI(ln net.Listener) {
 	mux.HandleFunc("/api/do", apiDo)
 	mux.HandleFunc("/api/apps", apiApps)
 	mux.HandleFunc("/api/gray", apiGray)
+	mux.HandleFunc("/api/fg", apiFg)
+	mux.HandleFunc("/family/join", apiFamilyJoin)
 	srv := &http.Server{Handler: guard(mux), ReadTimeout: 20 * time.Second}
 	_ = srv.Serve(ln)
 }
@@ -83,6 +85,8 @@ func stateView() map[string]any {
 		"activeGray":   a.Gray,
 		"tgMinutes":    tgMinutes,
 		"grayMinutes":  grayMinutes,
+		"famURL":       st.FamURL,
+		"famOwner":     famOwner(),
 	}
 	if pendingSecret != "" {
 		v["pendingKey"] = prettyKey(pendingSecret)
@@ -329,6 +333,10 @@ func doAction(q doReq) (errText string, uninstall bool) {
 			return "Неверное время", false
 		}
 		st.Unlock["gray"] = time.Now().Add(time.Duration(q.Minutes) * time.Minute).Unix()
+	case "fam_owner":
+		if q.Scope == "Коля" || q.Scope == "Диана" {
+			st.FamOwner = q.Scope
+		}
 	case "update_now":
 		go checkUpdate()
 	case "uninstall":

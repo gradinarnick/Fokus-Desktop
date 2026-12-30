@@ -32,6 +32,14 @@ type State struct {
 	FreeCount  int              `json:"freeCount"` // сколько раз в этот день
 	TgBlock    bool             `json:"tgBlock"`   // Telegram закрыт, открывается кнопками 2/5/10/15 мин (как на Android)
 	Gray       bool             `json:"gray"`      // чёрно-белый экран, цвет — кнопками 2…20 мин (как на Android)
+	// «Семья» (30.12.2026)
+	FamURL    string            `json:"famURL"`    // адрес страницы семьи (приходит ссылкой «Этот компьютер»)
+	FamOwner  string            `json:"famOwner"`  // чей компьютер: Коля или Диана
+	FamID     string            `json:"famID"`
+	FamDay    string            `json:"famDay"`
+	FamUse    map[string]int64  `json:"famUse"`    // программа -> миллисекунд сегодня
+	FamLabels map[string]string `json:"famLabels"` // программа -> подпись
+	FamBlock  map[string]int64  `json:"famBlock"`  // программа -> закрыта семьёй до (unix)
 }
 
 // Ночью без кода можно открыть всё (кроме видео) на nightBreakMinutes минут: срочно ответить.
@@ -113,6 +121,7 @@ type Active struct {
 
 func computeActive(s *State, now time.Time) Active {
 	a := Active{}
+	a.Apps = famBlocked(s) // закрыто со страницы семьи — сильнее любых разблокировок
 	if unlocked(s, "all") {
 		return a
 	}

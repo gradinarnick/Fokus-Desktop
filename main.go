@@ -32,6 +32,8 @@ func main() {
 		openUI()
 	case "gray":
 		runGrayAgent() // помощник в сеансе пользователя: держит экран чёрно-белым
+	case "watch":
+		runWatchAgent() // помощник в сеансе пользователя: какая программа открыта («Семья»)
 	case "version":
 		fmt.Println(version)
 	default:
@@ -76,4 +78,7 @@ func enforce(force bool) {
 	lastVideo, lastVK, lastIG, videoKnown = a.Video, a.VK, a.IG, true
 	killApps(a.Apps)
 	setGray(a.Gray)
+	if !force {
+		go func() { watchForeground(); familyTick() }()
+	}
 }
