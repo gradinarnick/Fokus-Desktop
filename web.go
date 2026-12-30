@@ -15,6 +15,7 @@ import (
 var uiFiles embed.FS
 
 var pendingSecret string // новый ключ, ещё не подтверждённый кодом
+var pendingImported bool  // ключ взят из QR Google Authenticator
 
 func serveUI(ln net.Listener) {
 	sub, _ := fs.Sub(uiFiles, "ui")
@@ -91,6 +92,7 @@ func stateView() map[string]any {
 	if pendingSecret != "" {
 		v["pendingKey"] = prettyKey(pendingSecret)
 		v["pendingURI"] = "otpauth://totp/Fokus:" + runtime.GOOS + "?secret=" + pendingSecret + "&issuer=Fokus"
+		v["pendingImported"] = pendingImported
 	}
 	return v
 }
@@ -175,15 +177,25 @@ func doAction(q doReq) (errText string, uninstall bool) {
 		if st.Secret != "" && !codeOK(q) {
 			return badCode, false
 		}
-		pendingSecret = newSecret()
+		pendingSecret, pendingImported = newSecret(), false
+	case "key_import":
+		// Ключ из QR-кода Google Authenticator (экспорт аккаунтов). Сменить настроенный ключ — только по коду.
+		if st.Secret != "" && !codeOK(q) {
+			return badCode, false
+		}
+		sec := strings.ToUpper(strings.ReplaceAll(q.Scope, " ", ""))
+		if len(sec) < 16 || strings.Trim(sec, "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567=") != "" {
+			return "В QR-коде нет подходящего ключа.", false
+		}
+		pendingSecret, pendingImported = strings.TrimRight(sec, "="), true
 	case "key_cancel":
-		pendingSecret = ""
+		pendingSecret, pendingImported = "", false
 	case "key_confirm":
 		if pendingSecret == "" || !verifyLocked(pendingSecret, q.Code) {
 			return "Код не подошёл. Проверь, что ключ введён верно и время на телефоне автоматическое.", false
 		}
 		st.Secret = pendingSecret
-		pendingSecret = ""
+		pendingSecret, pendingImported = "", false
 	case "video_on":
 		st.VideoBlock = true
 	case "video_off":
