@@ -102,6 +102,7 @@ const ICONS = {
   palette: 'M12,3a9,9 0 0,0 0,18c1.1,0 1.7,-0.8 1.7,-1.6c0,-0.9 -0.7,-1.4 -0.7,-2.2c0,-0.9 0.7,-1.6 1.6,-1.6H17a4,4 0 0,0 4,-4C21,6.9 17,3 12,3Z M7.5,11L7.51,11 M10,7.5L10.01,7.5 M14.5,7.5L14.51,7.5',
   contrast: 'M3,12a9,9 0 1,0 18,0a9,9 0 1,0 -18,0 M12,3V21',
   app: 'M7,3H17A4,4 0 0,1 21,7V17A4,4 0 0,1 17,21H7A4,4 0 0,1 3,17V7A4,4 0 0,1 7,3Z',
+  camera: 'M8,3H16A5,5 0 0,1 21,8V16A5,5 0 0,1 16,21H8A5,5 0 0,1 3,16V8A5,5 0 0,1 8,3Z M8,12a4,4 0 1,0 8,0a4,4 0 1,0 -8,0 M17.2,6.6L17.21,6.6',
 };
 // ic('moon', '#4F46E5', 42) — цветной; ic('moon', '#fff', 46) — белый на яркой карточке.
 function ic(name, color, size) {
@@ -210,10 +211,10 @@ function nightCard() {
 }
 function unName(k) {
   if (k.startsWith('rule:')) return esc(k.slice(5));
-  return { all: 'Всё', night: 'Ночной режим выключен', vk: 'ВКонтакте', tg: 'Telegram', gray: 'Цветной экран', video: 'Видео' }[k] || k;
+  return { all: 'Всё', night: 'Ночной режим выключен', vk: 'ВКонтакте', tg: 'Telegram', ig: 'Instagram', gray: 'Цветной экран', video: 'Видео' }[k] || k;
 }
 function unIcon(k) {
-  const n = k.startsWith('rule:') ? 'app' : { all: 'layers', night: 'moon', vk: 'chat', tg: 'send', gray: 'palette' }[k] || 'play';
+  const n = k.startsWith('rule:') ? 'app' : { all: 'layers', night: 'moon', vk: 'chat', tg: 'send', ig: 'camera', gray: 'palette' }[k] || 'play';
   return ic(n, '#D97706', 40);
 }
 
@@ -236,6 +237,22 @@ function tgCard() {
   return timedCard('tg', 'tg_open', S.tgMinutes || [2, 5, 10, 15], '#229ED9', '#1E6FD9', 'send', 'Открыть Telegram', 'Telegram открыт',
     'Без кода, потом закроется сам', 'потом закроется сам');
 }
+// Всё на 5 минут без кода, сколько угодно раз (просьба Коли).
+function allCard() {
+  const v = (S.unlocks || {}).all, open = v && v * 1000 > Date.now();
+  const bg = open ? 'linear-gradient(135deg,#22C55E,#06B6D4)' : 'linear-gradient(135deg,#334155,#0F172A)';
+  return `<div style="margin-top:14px;padding:18px 22px;border-radius:28px;color:#fff;background:${bg};box-shadow:0 10px 28px rgba(15,23,42,.22);display:flex;align-items:center;gap:16px">
+    ${ic('layers', '#fff', 52)}
+    <div style="flex:1"><div style="font-size:21px;font-weight:700">${open ? 'Все блокировки сняты' : 'Снять всё на 5 минут'}</div>
+      <div style="opacity:.92;margin-top:4px">${open ? 'до ' + clock(v) + ', потом всё закроется само' : 'Без кода, сколько угодно раз'}</div></div>
+    ${open ? `<button onclick="act({action:'lock',scope:'all'},null,()=>toast('Всё снова закрыто'))" style="padding:14px 20px;border:0;border-radius:20px;background:#fff;color:#059669;font-size:17px;font-weight:700;cursor:pointer">Закрыть</button>`
+      : `<button onclick="act({action:'all_free'},null,()=>toast('Всё открыто на 5 минут'))" style="padding:14px 20px;border:0;border-radius:20px;background:#fff;color:#0F172A;font-size:17px;font-weight:700;cursor:pointer">Снять</button>`}
+  </div>`;
+}
+function igCard() {
+  return timedCard('ig', 'ig', S.igMinutes || [2, 3, 15, 30], '#E1306C', '#8B5CF6', 'camera', 'Открыть Instagram', 'Instagram открыт',
+    'Без кода, потом закроется сам. Остальное видео закрыто', 'потом закроется сам');
+}
 function grayCard() {
   return timedCard('gray', 'gray_open', S.grayMinutes || [2, 5, 10, 15, 20], '#7C3AED', '#DB2777', 'palette', 'Цвет на время', 'Экран цветной',
     'Сейчас экран чёрно-белый. Без кода', 'потом снова чёрно-белый');
@@ -252,9 +269,11 @@ function home() {
   <div class="hero ${ok ? '' : 'warn'}"><div><div class="t">${ok ? 'Защита включена' : (S.keySet ? 'Видео не блокируется' : 'Настрой ключ')}</div>
     <div class="s">${ok ? parts.join(' · ') : (S.keySet ? 'Включи блок видео' : 'Первый шаг: ключ Google Authenticator для владельца ключа')}</div></div>
     <img src="${ok ? 'ill_shield.svg' : 'ill_setup.svg'}"></div>
+  ${allCard()}
   ${S.nightNow ? nightCard() : ''}
   ${S.video ? freeCard() : ''}
   ${vkCard()}
+  ${igCard()}
   ${S.tgBlock ? tgCard() : ''}
   ${S.gray ? grayCard() : ''}
   ${S.keySet ? '' : `<div class="card"><div class="row">${ic('key', '#D97706', 42)}<div class="grow"><b>Ключ Google Authenticator</b><div class="sub">Делает владелец ключа. После этого ослабить защиту можно только его кодом.</div></div><button class="btn small" onclick="go('key')">Сделать</button></div></div>`}
