@@ -74,6 +74,7 @@
 </head>
 <body>
 <main id="app">Загрузка…</main>
+<script src="jsQR.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const api = (path, body) => fetch(path, {
@@ -389,6 +390,10 @@ function access() {
 }
 
 function key() {
+  if (S.pendingKey && S.pendingImported) return bar('Ключ') + big('ill_key.svg', '#EDE9FE', 'Ключ из Google Authenticator', 'Ключ взят из QR-кода. Проверь его: введи 6 цифр этого аккаунта прямо сейчас.') +
+    `<div class="card">Код из Google Authenticator:
+     <input class="code" id="kc" maxlength="6" inputmode="numeric" placeholder="••••••"><div class="err" id="ke"></div>
+     <button class="btn wide" onclick="confirmKey()">Готово</button><button class="btn soft wide" onclick="act({action:'key_cancel'})">Отмена</button></div>`;
   if (S.pendingKey) return bar('Ключ') + big('ill_key.svg', '#EDE9FE', 'Новый ключ', 'Этот шаг делает владелец ключа. Защищаемый человек не смотрит на экран.') +
     `<div class="card"><b>1.</b> На своём телефоне: Google Authenticator → «+» → «Ввести ключ настройки».<br>
      Название: <b>Фокус ${isWin() ? 'Windows' : 'Mac'}</b>, тип: <b>«По времени»</b>. Ключ:
@@ -398,9 +403,84 @@ function key() {
      <button class="btn wide" onclick="confirmKey()">Готово</button><button class="btn soft wide" onclick="act({action:'key_cancel'})">Отмена</button></div>`;
   if (S.keySet) return bar('Ключ') + big('ill_key.svg', '#EDE9FE', 'Ключ настроен', 'Ослабить ограничения можно только кодом из Google Authenticator владельца ключа. Каждый код работает один раз.') +
     `<button class="btn soft wide" onclick="act({action:'key_new'},'Сменить ключ.')" style="display:flex;align-items:center;justify-content:center;gap:10px">${ic('key', '#4F46E5', 30)}Сменить ключ</button>
+     <button class="btn soft wide" onclick="scanKey()" style="display:flex;align-items:center;justify-content:center;gap:10px">${ic('camera', '#4F46E5', 30)}Взять ключ из Google Authenticator (QR)</button>
      <button class="btn danger wide" style="display:flex;align-items:center;justify-content:center;gap:10px" onclick="act({action:'uninstall'},'Удалить «Фокус» с компьютера.', ()=>{ $('#app').innerHTML='<h2>«Фокус» удалён</h2><p class=sub>Все блокировки сняты. Эту вкладку можно закрыть.</p>'; })">${ic('trash', '#E11D48', 30)}Удалить «Фокус»</button>`;
   return bar('Ключ') + big('ill_key.svg', '#EDE9FE', 'Ключ для кодов', 'Владелец ключа ставит Google Authenticator на свой телефон и добавляет этот ключ. Дальше всё, что ослабляет защиту, — только по его коду.') +
-    `<button class="btn wide" onclick="act({action:'key_new'})">Показать ключ</button>`;
+    `<button class="btn wide" onclick="act({action:'key_new'})">Показать ключ</button>
+     <button class="btn soft wide" onclick="scanKey()" style="display:flex;align-items:center;justify-content:center;gap:10px">${ic('camera', '#4F46E5', 30)}Сканировать QR из Google Authenticator</button>
+     <div class="sub" style="margin-top:8px">Если ключ «Fokus» уже есть в Google Authenticator: там меню → «Перенести аккаунты» → «Экспортировать» и покажи QR-код камере компьютера.</div>`;
+}
+
+// ---- QR-код ключа из Google Authenticator (экспорт otpauth-migration или otpauth://totp)
+function b32(bytes) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let out = '', buf = 0, bits = 0;
+  for (const x of bytes) { buf = (buf << 8) | x; bits += 8; while (bits >= 5) { out += A[(buf >> (bits - 5)) & 31]; bits -= 5; } buf &= (1 << bits) - 1; }
+  if (bits > 0) out += A[(buf << (5 - bits)) & 31];
+  return out;
+}
+function pbRead(b) {
+  let i = 0; const f = [];
+  const v = () => { let r = 0, s = 0, x; do { x = b[i++]; r += (x & 127) * 2 ** s; s += 7; } while (x & 128); return r; };
+  while (i < b.length) { const t = v(), n = Math.floor(t / 8), w = t & 7;
+    if (w === 0) f.push([n, v()]); else if (w === 2) { const l = v(); f.push([n, b.slice(i, i + l)]); i += l; } else if (w === 5) i += 4; else if (w === 1) i += 8; else break; }
+  return f;
+}
+function parseKeys(text) {
+  const out = []; const td = new TextDecoder();
+  try {
+    if (text.startsWith('otpauth-migration://')) {
+      const d = new URL(text).searchParams.get('data').replace(/ /g, '+');
+      const raw = Uint8Array.from(atob(d), c => c.charCodeAt(0));
+      for (const [n, val] of pbRead(raw)) if (n === 1 && val instanceof Uint8Array) {
+        let sec = null, name = '', issuer = '', type = 2, digits = 1, algo = 1;
+        for (const [k, x] of pbRead(val)) { if (k === 1) sec = x; else if (k === 2) name = td.decode(x); else if (k === 3) issuer = td.decode(x); else if (k === 4) algo = x; else if (k === 5) digits = x; else if (k === 6) type = x; }
+        if (sec && type === 2 && digits <= 1 && algo <= 1) out.push({ name, issuer, secret: b32(sec) });
+      }
+    } else if (text.startsWith('otpauth://totp/')) {
+      const u = new URL(text); const s = u.searchParams.get('secret');
+      if (s) out.push({ name: decodeURIComponent(u.pathname.replace(/^\/+(totp\/)?/, '')), issuer: u.searchParams.get('issuer') || '', secret: s.toUpperCase() });
+    }
+  } catch (e) {}
+  return out.filter(a => a.secret.length >= 16);
+}
+const keyTitle = a => a.issuer && !a.name.startsWith(a.issuer) ? a.issuer + ': ' + a.name : (a.name || a.issuer || 'Без имени');
+const isFokusKey = a => /fokus|фокус|focus/i.test(a.issuer + ' ' + a.name);
+function useKey(a) { act({ action: 'key_import', scope: a.secret }, S.keySet ? 'Сменить ключ на ключ из Google Authenticator.' : null, () => toast('Ключ «' + keyTitle(a) + '» взят. Введи его код для проверки')); }
+async function scanKey() {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet"><h2>Наведи QR-код на камеру</h2>
+    <div class="sub" style="margin-top:6px">Google Authenticator → меню → «Перенести аккаунты» → «Экспортировать», выбери аккаунт «Fokus».</div>
+    <video playsinline muted style="width:100%;border-radius:20px;margin-top:12px;background:#000;transform:scaleX(-1)"></video>
+    <div class="err" id="qe"></div><button class="btn soft wide">Отмена</button></div>`;
+  document.body.appendChild(m);
+  const video = m.querySelector('video'), cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  let stream = null, alive = true;
+  const close = () => { alive = false; if (stream) stream.getTracks().forEach(t => t.stop()); m.remove(); };
+  m.querySelector('button').onclick = close;
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } } }); }
+  catch (e) { m.querySelector('#qe').textContent = 'Камера не открылась. Разреши «Фокусу» доступ к камере в настройках.'; return; }
+  video.srcObject = stream; await video.play().catch(() => {});
+  const tick = () => {
+    if (!alive) return;
+    if (video.videoWidth) {
+      cv.width = video.videoWidth; cv.height = video.videoHeight; cx.drawImage(video, 0, 0);
+      const img = cx.getImageData(0, 0, cv.width, cv.height);
+      const r = jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
+      if (r && r.data) {
+        const keys = parseKeys(r.data);
+        if (!keys.length) { m.querySelector('#qe').textContent = 'В этом QR-коде нет ключа Google Authenticator.'; }
+        else { close(); const fk = keys.filter(isFokusKey); const list = fk.length === 1 ? fk : keys; if (list.length === 1) useKey(list[0]); else pickKey(list); return; }
+      }
+    }
+    setTimeout(tick, 200);
+  };
+  tick();
+}
+function pickKey(list) {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet"><h2>Какой ключ взять?</h2>${list.map((a, i) => `<button class="btn ${isFokusKey(a) ? '' : 'soft'} wide" data-i="${i}">${esc(keyTitle(a))}</button>`).join('')}<button class="btn soft wide" data-x="1">Отмена</button></div>`;
+  document.body.appendChild(m);
+  m.onclick = e => { const b = e.target.closest('button'); if (!b) return; m.remove(); if (b.dataset.i != null) useKey(list[+b.dataset.i]); };
 }
 async function confirmKey() {
   const r = await api('/api/do', { action: 'key_confirm', code: $('#kc').value });
