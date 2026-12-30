@@ -10,12 +10,18 @@ const nextDNSProfile = "b7f741"
 // а видео ВК закрыто: его серверы в чёрном списке, адреса vk.com/video — в правилах Chrome.
 const nextDNSVKProfile = "bf3af6"
 
+// На время кнопки «Instagram» — копия фильтра «Фокус», где Instagram разрешён, а всё остальное закрыто так же.
+const nextDNSIGProfile = "1bf3b9"
+
 var dnsDevice = map[string]string{"windows": "Windows", "darwin": "Mac"}[runtime.GOOS]
 
 func dohTemplate(a Active) string {
 	id := nextDNSProfile
 	if a.VK {
 		id = nextDNSVKProfile
+	}
+	if a.IG {
+		id = nextDNSIGProfile
 	}
 	return "https://dns.nextdns.io/" + id + "/" + dnsDevice
 }
@@ -25,6 +31,10 @@ var vkDomains = map[string]bool{"vk.com": true, "vk.ru": true, "vk.me": true, "m
 
 // Минуты для кнопки «ВКонтакте».
 var vkMinutes = []int{5, 10, 15, 20}
+
+// Instagram: домены, которые не закрываются ночью, пока он открыт кнопкой, и минуты для кнопки.
+var igDomains = map[string]bool{"instagram.com": true, "cdninstagram.com": true, "threads.net": false}
+var igMinutes = []int{2, 3, 15, 30}
 
 // Программы, которые закрываются при блоке видео: другие браузеры и видеоплееры.
 var videoApps = func() []string {

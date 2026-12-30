@@ -103,6 +103,7 @@ type Active struct {
 	Video bool
 	Night bool
 	VK    bool     // ВКонтакте открыт кнопкой (без видео)
+	IG    bool     // Instagram открыт кнопкой
 	Tg    bool     // Telegram закрыт
 	Gray  bool     // экран чёрно-белый
 	Sites []string // домены, закрытые полностью
@@ -118,6 +119,7 @@ func computeActive(s *State, now time.Time) Active {
 	a.Video = s.VideoBlock && !unlocked(s, "video")
 	a.Night = s.Night && inRange(now, s.NightStart, s.NightEnd) && !unlocked(s, "night")
 	a.VK = unlocked(s, "vk")
+	a.IG = unlocked(s, "ig")
 	a.Tg = s.TgBlock && !unlocked(s, "tg")
 	a.Gray = s.Gray && !unlocked(s, "gray")
 	seen := map[string]bool{}
@@ -139,7 +141,7 @@ func computeActive(s *State, now time.Time) Active {
 	}
 	if a.Night {
 		for _, d := range nightDomains {
-			if a.VK && vkDomains[d] {
+			if (a.VK && vkDomains[d]) || (a.IG && igDomains[d]) {
 				continue
 			}
 			add(d)

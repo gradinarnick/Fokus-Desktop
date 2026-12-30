@@ -56,24 +56,24 @@ func runService() {
 }
 
 var lastKey string
-var lastVideo, lastVK, videoKnown bool
+var lastVideo, lastVK, lastIG, videoKnown bool
 
 // enforce применяет текущие блокировки. Пишет в систему только при изменениях.
 func enforce(force bool) {
 	stMu.Lock()
 	a := computeActive(st, time.Now())
 	stMu.Unlock()
-	key := fmt.Sprint(a.Video, a.Night, a.VK, a.Sites, a.Paths)
+	key := fmt.Sprint(a.Video, a.Night, a.VK, a.IG, a.Sites, a.Paths)
 	if force || key != lastKey {
 		applyBlocks(a)
 		lastKey = key
 	}
 	// Блок видео включился или снялся: Chrome сам долго не перечитывает правила,
 	// поэтому перезапускаем его (вкладки восстановятся).
-	if videoKnown && (a.Video != lastVideo || a.VK != lastVK) {
+	if videoKnown && (a.Video != lastVideo || a.VK != lastVK || a.IG != lastIG) {
 		go restartChrome()
 	}
-	lastVideo, lastVK, videoKnown = a.Video, a.VK, true
+	lastVideo, lastVK, lastIG, videoKnown = a.Video, a.VK, a.IG, true
 	killApps(a.Apps)
 	setGray(a.Gray)
 }
