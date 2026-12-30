@@ -102,6 +102,7 @@ const ICONS = {
   palette: 'M12,3a9,9 0 0,0 0,18c1.1,0 1.7,-0.8 1.7,-1.6c0,-0.9 -0.7,-1.4 -0.7,-2.2c0,-0.9 0.7,-1.6 1.6,-1.6H17a4,4 0 0,0 4,-4C21,6.9 17,3 12,3Z M7.5,11L7.51,11 M10,7.5L10.01,7.5 M14.5,7.5L14.51,7.5',
   contrast: 'M3,12a9,9 0 1,0 18,0a9,9 0 1,0 -18,0 M12,3V21',
   app: 'M7,3H17A4,4 0 0,1 21,7V17A4,4 0 0,1 17,21H7A4,4 0 0,1 3,17V7A4,4 0 0,1 7,3Z',
+  family: 'M9,4A3.2,3.2 0 1,1 9,10.4A3.2,3.2 0 1,1 9,4Z M3,20C3,16.6 5.7,14 9,14C12.3,14 15,16.6 15,20 M15.5,4.6A2.8,2.8 0 0,1 15.5,10 M17.5,14.4C19.6,15.2 21,17.3 21,20',
   camera: 'M8,3H16A5,5 0 0,1 21,8V16A5,5 0 0,1 16,21H8A5,5 0 0,1 3,16V8A5,5 0 0,1 8,3Z M8,12a4,4 0 1,0 8,0a4,4 0 1,0 -8,0 M17.2,6.6L17.21,6.6',
 };
 // ic('moon', '#4F46E5', 42) — цветной; ic('moon', '#fff', 46) — белый на яркой карточке.
@@ -258,6 +259,18 @@ function grayCard() {
     'Сейчас экран чёрно-белый. Без кода', 'потом снова чёрно-белый');
 }
 
+function familyCard() {
+  const on = !!S.famURL, me = S.famOwner || 'Коля';
+  const chip = (o, t) => `<button onclick="act({action:'fam_owner',scope:'${o}'})" style="flex:1;padding:11px 14px;border:0;border-radius:18px;font-size:15px;font-weight:700;cursor:pointer;background:${me === o ? '#fff' : 'rgba(255,255,255,.2)'};color:${me === o ? '#4F46E5' : '#fff'}">${t}</button>`;
+  return `<div id="family" style="margin-top:14px;padding:18px 22px;border-radius:28px;color:#fff;background:linear-gradient(135deg,#6366F1,#A855F7);box-shadow:0 10px 28px rgba(79,70,229,.25)">
+    <div style="display:flex;align-items:center;gap:16px">${ic('family', '#fff', 52)}
+    <div style="flex:1"><div style="font-size:21px;font-weight:700">Семья</div>
+      <div style="opacity:.92;margin-top:4px">${on ? 'Компьютер ' + (me === 'Диана' ? 'Дианы' : 'Коли') + ' · сколько времени в программах, выкинуть, закрыть' : 'Открой на этом компьютере ссылку страницы семьи и нажми «Этот компьютер»'}</div></div></div>
+    ${on ? `<div style="display:flex;gap:8px;margin-top:14px">${chip('Коля', 'Мой (Коля)')}${chip('Диана', 'Дианы')}
+      <button onclick="window.open(S.famURL,'_blank')" style="padding:11px 18px;border:0;border-radius:18px;background:#fff;color:#4F46E5;font-size:15px;font-weight:700;cursor:pointer">Открыть</button></div>` : ''}
+  </div>`;
+}
+
 function home() {
   const ok = S.keySet && S.video;
   const date = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -274,6 +287,7 @@ function home() {
   ${S.video ? freeCard() : ''}
   ${vkCard()}
   ${igCard()}
+  ${familyCard()}
   ${S.tgBlock ? tgCard() : ''}
   ${S.gray ? grayCard() : ''}
   ${S.keySet ? '' : `<div class="card"><div class="row">${ic('key', '#D97706', 42)}<div class="grow"><b>Ключ Google Authenticator</b><div class="sub">Делает владелец ключа. После этого ослабить защиту можно только его кодом.</div></div><button class="btn small" onclick="go('key')">Сделать</button></div></div>`}
